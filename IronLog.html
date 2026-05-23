@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="IronLog">
+<meta name="theme-color" content="#0d0d1a">
+<title>IronLog</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:#0d0d1a;color:#e0e0ff;font-family:'Courier New',monospace;min-height:100vh;
+  padding-top:env(safe-area-inset-top,0px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 40px)}
+button{font-family:'Courier New',monospace;cursor:pointer}
+input{font-family:'Courier New',monospace;font-size:16px !important}/* prevent iOS zoom */
+::-webkit-scrollbar{display:none}
+.ex-card{background:#111120;border:1px solid #1e1e35;border-radius:10px;margin-bottom:10px;overflow:hidden;transition:opacity .2s}
+.ex-card.done{background:#0b1a0b;border-color:#22c55e30;opacity:.75}
+.set-input{width:54px;padding:4px 5px;background:#0d0d1a;border:1px solid #1e1e35;border-radius:6px;color:#e0e0ff;text-align:center;outline:none}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+const SPLIT=[
+  {day:"Day 1",label:"Chest + Triceps",color:"#f97316",accent:"#fb923c",icon:"🔥",exercises:[
+    {name:"Flat Dumbbell Press",sets:4,reps:"8–12",muscle:"Chest"},
+    {name:"Incline Dumbbell Press",sets:4,reps:"8–12",muscle:"Chest"},
+    {name:"Flat Barbell Press",sets:4,reps:"6–10",muscle:"Chest"},
+    {name:"Chest Fly",sets:3,reps:"12–15",muscle:"Chest"},
+    {name:"Lower Chest Machine",sets:3,reps:"12–15",muscle:"Chest"},
+    {name:"Triceps Rope Pushdown",sets:3,reps:"12–15",muscle:"Triceps"},
+    {name:"Triceps Bar Pushdown",sets:3,reps:"12–15",muscle:"Triceps"},
+    {name:"Overhead Rope Extension",sets:3,reps:"10–12",muscle:"Triceps"},
+    {name:"Kickback with Rope",sets:3,reps:"12–15",muscle:"Triceps"},
+  ]},
+  {day:"Day 2",label:"Back + Biceps",color:"#06b6d4",accent:"#22d3ee",icon:"⚡",exercises:[
+    {name:"Deadlift",sets:4,reps:"5–8",muscle:"Back"},
+    {name:"T-Bar Row",sets:4,reps:"8–12",muscle:"Back"},
+    {name:"Lat Pulldown",sets:4,reps:"10–12",muscle:"Back"},
+    {name:"Dumbbell Row",sets:3,reps:"10–12",muscle:"Back"},
+    {name:"Hyperextension",sets:3,reps:"12–15",muscle:"Back"},
+    {name:"Preacher Curl",sets:3,reps:"10–12",muscle:"Biceps"},
+    {name:"Barbell Curl",sets:3,reps:"10–12",muscle:"Biceps"},
+    {name:"Hammer Curl",sets:3,reps:"12–15",muscle:"Biceps"},
+  ]},
+  {day:"Day 3",label:"Legs + Shoulders",color:"#a855f7",accent:"#c084fc",icon:"💥",exercises:[
+    {name:"Weighted Squat",sets:4,reps:"8–12",muscle:"Legs"},
+    {name:"Leg Press",sets:4,reps:"10–15",muscle:"Legs"},
+    {name:"Leg Curl",sets:3,reps:"12–15",muscle:"Legs"},
+    {name:"Leg Extension",sets:3,reps:"12–15",muscle:"Legs"},
+    {name:"Standing Calf Raise",sets:4,reps:"15–20",muscle:"Legs"},
+    {name:"Dumbbell Shoulder Press",sets:4,reps:"8–12",muscle:"Shoulders"},
+    {name:"Lateral Raise",sets:3,reps:"12–15",muscle:"Shoulders"},
+    {name:"Shrug",sets:3,reps:"12–15",muscle:"Shoulders"},
+  ]},
+  {day:"Day 4",label:"Chest + Triceps",color:"#f97316",accent:"#fb923c",icon:"🔥",exercises:[
+    {name:"Flat Dumbbell Press",sets:4,reps:"8–12",muscle:"Chest"},
+    {name:"Incline Dumbbell Press",sets:4,reps:"8–12",muscle:"Chest"},
+    {name:"Flat Barbell Press",sets:4,reps:"6–10",muscle:"Chest"},
+    {name:"Chest Fly",sets:3,reps:"12–15",muscle:"Chest"},
+    {name:"Lower Chest Machine",sets:3,reps:"12–15",muscle:"Chest"},
+    {name:"Triceps Rope Pushdown",sets:3,reps:"12–15",muscle:"Triceps"},
+    {name:"Triceps Bar Pushdown",sets:3,reps:"12–15",muscle:"Triceps"},
+    {name:"Overhead Rope Extension",sets:3,reps:"10–12",muscle:"Triceps"},
+    {name:"Kickback with Rope",sets:3,reps:"12–15",muscle:"Triceps"},
+  ]},
+  {day:"Day 5",label:"Back + Biceps",color:"#06b6d4",accent:"#22d3ee",icon:"⚡",exercises:[
+    {name:"Deadlift",sets:4,reps:"5–8",muscle:"Back"},
+    {name:"T-Bar Row",sets:4,reps:"8–12",muscle:"Back"},
+    {name:"Lat Pulldown",sets:4,reps:"10–12",muscle:"Back"},
+    {name:"Dumbbell Row",sets:3,reps:"10–12",muscle:"Back"},
+    {name:"Hyperextension",sets:3,reps:"12–15",muscle:"Back"},
+    {name:"Preacher Curl",sets:3,reps:"10–12",muscle:"Biceps"},
+    {name:"Barbell Curl",sets:3,reps:"10–12",muscle:"Biceps"},
+    {name:"Hammer Curl",sets:3,reps:"12–15",muscle:"Biceps"},
+  ]},
+  {day:"Day 6",label:"Legs + Shoulders",color:"#a855f7",accent:"#c084fc",icon:"💥",exercises:[
+    {name:"Weighted Squat",sets:4,reps:"8–12",muscle:"Legs"},
+    {name:"Leg Press",sets:4,reps:"10–15",muscle:"Legs"},
+    {name:"Leg Curl",sets:3,reps:"12–15",muscle:"Legs"},
+    {name:"Leg Extension",sets:3,reps:"12–15",muscle:"Legs"},
+    {name:"Standing Calf Raise",sets:4,reps:"15–20",muscle:"Legs"},
+    {name:"Dumbbell Shoulder Press",sets:4,reps:"8–12",muscle:"Shoulders"},
+    {name:"Lateral Raise",sets:3,reps:"12–15",muscle:"Shoulders"},
+    {name:"Shrug",sets:3,reps:"12–15",muscle:"Shoulders"},
+  ]},
+];
+
+const MC={Chest:"#f97316",Triceps:"#fb923c",Back:"#06b6d4",Biceps:"#22d3ee",Legs:"#a855f7",Shoulders:"#c084fc"};
+
+// ── State ─────────────────────────────────────────────────────────────────
+let S={day:0,view:'log',logs:null,done:null,history:{},modal:null,saved:false};
+
+function todayKey(){return new Date().toISOString().slice(0,10);}
+
+function load(){
+  try{S.history=JSON.parse(localStorage.getItem('il-history')||'{}');}catch(e){}
+  S.logs=SPLIT.map(d=>d.exercises.map(ex=>Array(ex.sets).fill('')));
+  S.done=SPLIT.map(d=>d.exercises.map(()=>false));
+  try{
+    const sv=JSON.parse(localStorage.getItem('il-today-'+todayKey())||'null');
+    if(sv){if(sv.logs)S.logs=sv.logs;if(sv.done)S.done=sv.done;}
+  }catch(e){}
+}
+
+function saveToday(){
+  try{localStorage.setItem('il-today-'+todayKey(),JSON.stringify({logs:S.logs,done:S.done}));}catch(e){}
+}
+
+// ── Helpers ───────────────────────────────────────────────────────────────
+function parseSet(str){
+  if(!str||!str.trim())return null;
+  const m=str.match(/^([\d.]+)\s*[x×*]\s*([\d.]+)$/i);
+  if(m)return{weight:+m[1],reps:+m[2],volume:+m[1]*+m[2]};
+  const n=parseFloat(str);
+  return isNaN(n)?null:{weight:n,reps:null,volume:n};
+}
+function maxVol(sets){return(sets||[]).reduce((mx,s)=>{const p=parseSet(s);return p&&p.volume>mx?p.volume:mx;},0);}
+function fmtDate(d){const[y,m,dy]=d.split('-');return`${dy}/${m}/${y.slice(2)}`;}
+function getSparkData(n){const h=S.history[n];if(!h)return[];return Object.keys(h).sort().map(d=>maxVol(h[d])).filter(v=>v>0);}
+function getProg(n){
+  const h=S.history[n];if(!h)return null;
+  const dates=Object.keys(h).sort();if(!dates.length)return null;
+  const last=maxVol(h[dates[dates.length-1]]);
+  const prev=dates.length>=2?maxVol(h[dates[dates.length-2]]):null;
+  return{last,prev,dates};
+}
+
+function sparkSVG(data,color){
+  if(!data||data.length<2)return'';
+  const w=80,h=28,min=Math.min(...data),max=Math.max(...data),range=max-min||1;
+  const pts=data.map((v,i)=>{
+    const x=(i/(data.length-1))*w;
+    const y=h-((v-min)/range)*(h-4)-2;
+    return x.toFixed(1)+','+y.toFixed(1);
+  }).join(' ');
+  const lp=pts.split(' ').slice(-1)[0].split(',');
+  return`<svg width="${w}" height="${h}" style="display:block;flex-shrink:0"><polyline points="${pts}" fill="none" stroke="${color}" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" opacity="0.9"/><circle cx="${lp[0]}" cy="${lp[1]}" r="2.5" fill="${color}"/></svg>`;
+}
+
+// ── Render ────────────────────────────────────────────────────────────────
+function renderLog(day,di){
+  return day.exercises.map((ex,ei)=>{
+    const isDone=S.done[di][ei];
+    const spark=getSparkData(ex.name);
+    const prog=getProg(ex.name);
+    const mcol=MC[ex.muscle]||day.color;
+    let arrow='',arrowColor='#555';
+    if(prog&&prog.prev!==null){
+      if(prog.last>prog.prev){arrow='▲';arrowColor='#22c55e';}
+      else if(prog.last<prog.prev){arrow='▼';arrowColor='#ef4444';}
+      else{arrow='—';arrowColor='#666';}
+    }
+    return`<div class="ex-card ${isDone?'done':''}" style="border-left:3px solid ${isDone?'#22c55e':day.color}">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;padding:10px 12px 6px;gap:8px">
+        <div style="display:flex;align-items:center;gap:8px;flex:1;min-width:0">
+          <button class="done-btn" data-di="${di}" data-ei="${ei}" style="width:20px;height:20px;border-radius:50%;border:2px solid ${isDone?'#22c55e':'#333'};background:${isDone?'#22c55e':'transparent'};font-size:11px;color:#fff;padding:0;flex-shrink:0">${isDone?'✓':''}</button>
+          <div style="min-width:0">
+            <div style="font-size:12px;font-weight:700;color:${isDone?'#22c55e':'#e0e0ff'};text-decoration:${isDone?'line-through':'none'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${ex.name}</div>
+            <div style="font-size:9px;color:#444;margin-top:1px">${ex.sets} sets · ${ex.reps} reps</div>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0">
+          <span style="font-size:9px;font-weight:700;padding:2px 6px;border-radius:4px;background:${mcol}20;color:${mcol}">${ex.muscle.toUpperCase()}</span>
+          ${arrow?`<span style="font-size:10px;font-weight:900;color:${arrowColor}">${arrow}</span>`:''}
+        </div>
+      </div>
+      ${spark.length>=2?`<div style="padding:0 12px 6px;display:flex;align-items:center;justify-content:space-between">${sparkSVG(spark,day.color)}${prog?`<span style="font-size:9px;color:#444">last: <span style="color:${day.accent}">${prog.last.toFixed(0)}</span> vol</span>`:''}</div>`:''}
+      <div style="padding:4px 12px 12px;display:flex;gap:6px;flex-wrap:wrap;align-items:flex-end">
+        ${Array(ex.sets).fill(0).map((_,si)=>`
+          <div style="display:flex;flex-direction:column;align-items:center;gap:3px">
+            <span style="font-size:9px;color:#333;letter-spacing:1px">S${si+1}</span>
+            <input class="set-input" type="text" inputmode="decimal" placeholder="—" data-di="${di}" data-ei="${ei}" data-si="${si}">
+          </div>`).join('')}
+        <div style="align-self:flex-end;padding-bottom:2px">
+          <button class="hist-btn" data-name="${ex.name.replace(/"/g,'&quot;')}" data-color="${mcol}" style="background:none;border:none;color:#333;font-size:13px;padding:2px 4px">📈</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderProgress(day,di){
+  return day.exercises.map((ex)=>{
+    const spark=getSparkData(ex.name);
+    const prog=getProg(ex.name);
+    const mcol=MC[ex.muscle]||day.color;
+    const h=S.history[ex.name];
+    const sessions=h?Object.keys(h).sort():[];
+    let delta=null,deltaColor='#555';
+    if(prog&&prog.prev!==null&&prog.prev>0){
+      delta=((prog.last-prog.prev)/prog.prev*100).toFixed(1);
+      deltaColor=+delta>0?'#22c55e':+delta<0?'#ef4444':'#666';
+    }
+    return`<div class="ex-card" style="border-left:3px solid ${mcol};padding:12px 14px">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px">
+        <div>
+          <div style="font-size:12px;font-weight:700;color:#e0e0ff">${ex.name}</div>
+          <div style="font-size:9px;color:#444;margin-top:2px">${sessions.length} session${sessions.length!==1?'s':''} logged</div>
+        </div>
+        <div style="text-align:right">
+          ${delta!==null?`<div style="font-size:13px;font-weight:900;color:${deltaColor}">${+delta>0?'+':''}${delta}%</div>`:''}
+          ${prog?`<div style="font-size:9px;color:#444">vs prev</div>`:''}
+        </div>
+      </div>
+      ${spark.length>=2?`<div style="display:flex;align-items:center;justify-content:space-between">${sparkSVG(spark,mcol)}<div style="text-align:right">${prog?`<div style="font-size:11px;color:${mcol};font-weight:700">${prog.last.toFixed(0)}</div>`:''}<div style="font-size:9px;color:#444">max vol</div></div></div>`
+      :`<div style="font-size:10px;color:#333;font-style:italic">${sessions.length===0?'No data yet — log a session first':'Need 2+ sessions for chart'}</div>`}
+      ${sessions.length>0?`<div style="margin-top:8px;display:flex;gap:5px;flex-wrap:wrap">${sessions.slice(-5).map(d=>`<span style="font-size:9px;background:#1e1e35;border-radius:4px;padding:2px 6px;color:#555">${fmtDate(d)}</span>`).join('')}</div>`:''}
+      <button class="hist-btn" data-name="${ex.name.replace(/"/g,'&quot;')}" data-color="${mcol}" style="margin-top:8px;background:none;border:1px solid #1e1e35;border-radius:6px;padding:4px 10px;font-size:10px;color:#555;letter-spacing:1px">VIEW SETS →</button>
+    </div>`;
+  }).join('');
+}
+
+function renderModal(){
+  if(!S.modal)return'';
+  const{name,color}=S.modal;
+  const h=S.history[name]||{};
+  const sessions=Object.entries(h).sort((a,b)=>a[0]<b[0]?1:-1).slice(0,10);
+  return`<div id="modal-bg" style="position:fixed;inset:0;background:#000000cc;z-index:999;display:flex;align-items:flex-end">
+    <div style="background:#111120;border-radius:16px 16px 0 0;width:100%;max-height:70vh;overflow:auto;padding:20px 16px calc(env(safe-area-inset-bottom,0px)+32px)">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+        <div>
+          <div style="font-size:14px;font-weight:900;color:${color};letter-spacing:.5px">${name}</div>
+          <div style="font-size:10px;color:#555;margin-top:2px">SESSION HISTORY</div>
+        </div>
+        <button id="close-modal" style="background:#222;border:none;color:#aaa;border-radius:8px;padding:6px 12px;font-size:13px">✕</button>
+      </div>
+      ${sessions.length===0?`<div style="color:#444;text-align:center;padding:24px 0;font-size:12px">No history yet. Log a session first.</div>`:
+        sessions.map(([date,sets])=>{const mv=maxVol(sets);return`
+          <div style="background:#16162a;border-radius:8px;padding:10px 12px;margin-bottom:8px;border-left:3px solid ${color}44">
+            <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+              <span style="font-size:11px;font-weight:700;color:#aaa">${fmtDate(date)}</span>
+              ${mv>0?`<span style="font-size:10px;color:${color};font-weight:700">top ${mv.toFixed(0)} vol</span>`:''}
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+              ${sets.map((s,i)=>s?`<span style="font-size:11px;background:#1e1e35;border:1px solid ${color}33;border-radius:5px;padding:2px 7px;color:#ccc">S${i+1}: ${s}</span>`:'').filter(Boolean).join('')}
+            </div>
+          </div>`;}).join('')}
+    </div>
+  </div>`;
+}
+
+function render(){
+  const di=S.day,day=SPLIT[di];
+  const comp=S.done[di].filter(Boolean).length,total=day.exercises.length;
+  const pct=Math.round(comp/total*100);
+
+  document.getElementById('root').innerHTML=`
+  <div>
+    <div style="background:#0d0d1a;border-bottom:1px solid #1e1e35;padding:18px 16px 0;position:sticky;top:0;z-index:10">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+        <div>
+          <div style="font-size:20px;font-weight:900;letter-spacing:-1px"><span style="color:#fff">IRON</span><span style="color:${day.color}">LOG</span></div>
+          <div style="font-size:9px;color:#333;letter-spacing:2px;margin-top:1px">6-DAY SPLIT TRACKER</div>
+        </div>
+        <div style="display:flex;gap:6px">
+          <button id="btn-log" style="padding:5px 12px;font-size:10px;font-weight:700;letter-spacing:1px;border-radius:6px;border:none;background:${S.view==='log'?day.color:'#1e1e35'};color:${S.view==='log'?'#fff':'#555'}">LOG</button>
+          <button id="btn-prog" style="padding:5px 12px;font-size:10px;font-weight:700;letter-spacing:1px;border-radius:6px;border:none;background:${S.view==='progress'?day.color:'#1e1e35'};color:${S.view==='progress'?'#fff':'#555'}">PROGRESS</button>
+        </div>
+      </div>
+      <div style="display:flex;gap:4px;overflow-x:auto;padding-bottom:0">
+        ${SPLIT.map((d,i)=>`<button class="day-tab" data-i="${i}" style="flex-shrink:0;padding:7px 12px;font-size:10px;font-weight:900;background:${S.day===i?d.color:'transparent'};color:${S.day===i?'#fff':'#444'};border:1px solid ${S.day===i?d.color:'#1e1e35'};border-bottom:none;border-radius:6px 6px 0 0">D${i+1}</button>`).join('')}
+      </div>
+    </div>
+
+    <div style="padding:0 14px">
+      <div style="background:linear-gradient(120deg,${day.color}18,transparent);border:1px solid ${day.color}30;border-top:2px solid ${day.color};border-radius:0 0 10px 10px;padding:12px 14px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center">
+        <div>
+          <div style="font-size:15px;font-weight:900;color:${day.color}">${day.icon} ${day.label.toUpperCase()}</div>
+          <div style="font-size:10px;color:#555;margin-top:2px">${day.day} · ${total} exercises</div>
+        </div>
+        <div style="text-align:right">
+          <div style="font-size:26px;font-weight:900;color:${pct===100?'#22c55e':day.color};line-height:1">${pct}%</div>
+          <div style="font-size:9px;color:#444">${comp}/${total}</div>
+        </div>
+      </div>
+      <div style="height:3px;background:#1e1e35;border-radius:3px;margin-bottom:16px;overflow:hidden">
+        <div style="height:100%;width:${pct}%;background:${pct===100?'#22c55e':`linear-gradient(90deg,${day.color},${day.accent})`};transition:width .4s;border-radius:3px"></div>
+      </div>
+
+      ${S.view==='log'?`
+        ${renderLog(day,di)}
+        <button id="save-btn" style="width:100%;padding:13px;margin-top:4px;background:${S.saved?'#15532e':`linear-gradient(135deg,${day.color},${day.accent})`};border:none;border-radius:10px;color:#fff;font-weight:900;font-size:12px;letter-spacing:2px;transition:all .3s">
+          ${S.saved?'✓ SAVED TO HISTORY':'SAVE SESSION →'}
+        </button>
+        <div style="text-align:center;margin-top:6px;font-size:9px;color:#333;letter-spacing:1px">format: kg×reps &nbsp;e.g. 40×10</div>
+      `:`
+        <div style="font-size:10px;color:#555;letter-spacing:2px;margin-bottom:14px">ALL-TIME PROGRESSION · ${day.label.toUpperCase()}</div>
+        ${renderProgress(day,di)}
+      `}
+    </div>
+    <div style="text-align:center;margin-top:28px;font-size:9px;color:#222;letter-spacing:2px">IRONLOG · DATA SAVED ON DEVICE</div>
+  </div>
+  ${renderModal()}`;
+
+  // Restore input values
+  document.querySelectorAll('.set-input').forEach(inp=>{
+    const di2=+inp.dataset.di,ei=+inp.dataset.ei,si=+inp.dataset.si;
+    inp.value=S.logs[di2][ei][si];
+    if(inp.value)inp.style.borderColor=SPLIT[di2].color+'66';
+  });
+}
+
+// ── Events ────────────────────────────────────────────────────────────────
+document.addEventListener('click',e=>{
+  // Day tabs
+  const tab=e.target.closest('.day-tab');
+  if(tab){S.day=+tab.dataset.i;render();return;}
+  // View buttons
+  if(e.target.id==='btn-log'){S.view='log';render();return;}
+  if(e.target.id==='btn-prog'){S.view='progress';render();return;}
+  // Done checkboxes
+  const db=e.target.closest('.done-btn');
+  if(db){S.done[+db.dataset.di][+db.dataset.ei]=!S.done[+db.dataset.di][+db.dataset.ei];saveToday();render();return;}
+  // History buttons
+  const hb=e.target.closest('.hist-btn');
+  if(hb){S.modal={name:hb.dataset.name,color:hb.dataset.color};render();return;}
+  // Close modal
+  if(e.target.id==='close-modal'||e.target.id==='modal-bg'){S.modal=null;render();return;}
+  // Save session
+  if(e.target.id==='save-btn'){
+    const today=todayKey();
+    SPLIT.forEach((d,di)=>{d.exercises.forEach((ex,ei)=>{
+      const sets=S.logs[di][ei];
+      if(sets.some(s=>s.trim())){
+        if(!S.history[ex.name])S.history[ex.name]={};
+        S.history[ex.name][today]=[...sets];
+      }
+    });});
+    try{localStorage.setItem('il-history',JSON.stringify(S.history));}catch(e){}
+    S.saved=true;render();
+    setTimeout(()=>{S.saved=false;render();},2500);
+    return;
+  }
+});
+
+document.addEventListener('input',e=>{
+  if(e.target.classList.contains('set-input')){
+    const di=+e.target.dataset.di,ei=+e.target.dataset.ei,si=+e.target.dataset.si;
+    S.logs[di][ei][si]=e.target.value;
+    e.target.style.borderColor=e.target.value?SPLIT[di].color+'66':'#1e1e35';
+    saveToday();
+  }
+});
+
+document.addEventListener('focus',e=>{
+  if(e.target.classList.contains('set-input'))
+    e.target.style.borderColor=SPLIT[+e.target.dataset.di].color;
+},true);
+document.addEventListener('blur',e=>{
+  if(e.target.classList.contains('set-input'))
+    e.target.style.borderColor=e.target.value?SPLIT[+e.target.dataset.di].color+'66':'#1e1e35';
+},true);
+
+// ── Init ──────────────────────────────────────────────────────────────────
+load();
+render();
+</script>
+</body>
+</html>
